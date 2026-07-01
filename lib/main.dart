@@ -1,8 +1,8 @@
-import 'package:clima_aura/screens/home.dart';
-import 'package:clima_aura/screens/manage_city.dart';
-import 'package:clima_aura/screens/setting.dart';
-import 'package:clima_aura/utilities/constants.dart';
+import 'package:clima/screens/setting.dart';
 import 'package:flutter/material.dart';
+import 'screens/home.dart';
+import 'screens/manage_city.dart';
+
 
 void main() {
   runApp(const MyApp());
@@ -15,13 +15,22 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      title: 'Flutter Demo',
-      theme: ThemeData(scaffoldBackgroundColor: kMainBackgroundColor),
+      title: 'Clima Luxe',
+      theme: ThemeData(
+        brightness: Brightness.dark,
+        scaffoldBackgroundColor: const Color(0xFF0B1220),
+        fontFamily: 'Roboto',
+        appBarTheme: const AppBarTheme(
+          backgroundColor: Color(0xFF0B1220),
+          elevation: 0,
+        ),
+      ),
       initialRoute: '/',
       routes: {
-        '/': (context) => Home(),
-        '/ManageCity': (context) => ManageCity(),
-        '/Setting': (context) => Setting()},
+        '/': (context) => const Home(),
+        '/ManageCity': (context) => const ManageCity(),
+        '/Settings': (context) => const Settings(),
+      },
     );
   }
 }

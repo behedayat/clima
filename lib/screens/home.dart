@@ -1,11 +1,8 @@
-import 'package:clima_aura/services/networking.dart';
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
-import '../components/loading_widget.dart';
-import '../components/menu_Icons.dart';
 import '../services/location.dart';
+import '../services/networking.dart';
 import '../utilities/constants.dart';
-import 'manage_city.dart';
 
 class Home extends StatefulWidget {
   const Home({super.key});
@@ -15,10 +12,16 @@ class Home extends StatefulWidget {
 }
 
 class _HomeState extends State<Home> {
-  bool? isDataLoaded = false;
-  double? latitude, longitude;
-  GeolocatorPlatform geolocatorPlatform = GeolocatorPlatform.instance;
-  LocationPermission? permission;
+  bool isLoading = true;
+
+  String city = "";
+  int temp = 0;
+  String condition = "";
+
+  int humidity = 0;
+  double wind = 0;
+  int pressure = 0;
+  int visibility = 0;
 
   @override
   void initState() {
@@ -26,123 +29,170 @@ class _HomeState extends State<Home> {
     getPermission();
   }
 
-  double humidity = 80; //default value
-  double windSpeed = 100;
-  double temp = 0;
+  Future<void> getPermission() async {
+    LocationPermission permission = await Geolocator.checkPermission();
 
-  void getPermission() async {
-    permission = await geolocatorPlatform.checkPermission();
     if (permission == LocationPermission.denied) {
-      print('permission denied');
-      permission = await geolocatorPlatform.requestPermission();
-      if (permission != LocationPermission.denied) {
-        if (permission == LocationPermission.deniedForever) {
-          print(
-            'Permission permanently denied, please provide permission to the app from device setting',
-          );
-        } else {
-          print('Permission granted');
-          getLocation();
-        }
-      } else {
-        print('user denied the request');
-      }
-    } else {
+      permission = await Geolocator.requestPermission();
+    }
+
+    if (permission != LocationPermission.denied &&
+        permission != LocationPermission.deniedForever) {
       getLocation();
     }
   }
 
-  void getLocation() async {
+  Future<void> getLocation() async {
     Location location = Location();
     await location.getCurrentLocation();
-    longitude = location.longitude;
-    latitude = location.latitude;
+
     NetworkHelper networkHelper = NetworkHelper(
-        "https://api.openweathermap.org/data/2.5/weather?lat=$latitude&lon=$longitude&appid=$apiKey");
-    var weatherData = await networkHelper.getData();
+      url:
+      "https://api.openweathermap.org/data/2.5/weather?lat=${location.latitude}&lon=${location.longitude}&appid=$apiKey&units=metric",
+    );
+
+    var data = await networkHelper.getData();
+
     setState(() {
-      isDataLoaded = true;
+      city = data['name'];
+      temp = data['main']['temp'].toInt();
+      condition = data['weather'][0]['main'];
+
+      humidity = data['main']['humidity'];
+      wind = data['wind']['speed'].toDouble();
+      pressure = data['main']['pressure'];
+      visibility = (data['visibility'] / 1000).toInt();
+
+      isLoading = false;
     });
   }
 
   @override
   Widget build(BuildContext context) {
-    if (isDataLoaded!) {
-      return loadingWidget();
-    } else {
-      return Scaffold(
-        appBar: AppBar(
-          backgroundColor: Colors.blue[300],
-          title: Row(mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                MenuIcons(icon: Icons.add,
-                    onPressed: () {
-                      Navigator.pushNamed(context, "/ManageCity");
-                    }),
-                SizedBox(width: 8),
-                MenuIcons(icon: Icons.settings_sharp,
-                    onPressed: () {
-                      Navigator.pushNamed(context, "/Setting");
-                    }),
-              ]
+    if (isLoading) {
+      return const Scaffold(
+        body: Center(child: CircularProgressIndicator()),
+      );
+    }
+
+    return Scaffold(
+      body: Container(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            colors: [Color(0xFF0B1220), Color(0xFF05080F)],
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
           ),
         ),
-        body: SafeArea(
-          child: Center(
+        child: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(18),
             child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.start,
+
+
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text("Herat"),
-                        Text("25"),
-                        Row(children: [
-                          Text("Clear"),
-                          Text("29/14")
-                        ],)
-                  ]
-                      ),
-                Expanded(child: ReuseableCard()),
-                Expanded(child: ReuseableCard()),
-                Expanded(child: Row(
-                  children: [
-                    ReuseableCard(),
-                    ReuseableCard()
+                    IconButton(
+                      icon: const Icon(Icons.add),
+                      onPressed: () =>
+                          Navigator.pushNamed(context, '/ManageCity'),
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.settings),
+                      onPressed: () =>
+                          Navigator.pushNamed(context, '/Settings'),
+                    ),
                   ],
-                )),
-                Expanded(child: Row(
+                ),
+
+                const SizedBox(height: 10),
+
+
+                Row(
                   children: [
-                    ReuseableCard(),
-                    ReuseableCard()
-                  ],),),
+                    const Icon(Icons.location_on, color: Colors.white70),
+                    const SizedBox(width: 6),
+                    Text(city,
+                        style: const TextStyle(
+                            fontSize: 26, fontWeight: FontWeight.bold)),
+                  ],
+                ),
+
+                const SizedBox(height: 10),
+
+                Text(
+                  "$temp°",
+                  style: const TextStyle(
+                      fontSize: 90, fontWeight: FontWeight.w200),
+                ),
+
+                Text(
+                  condition,
+                  style: const TextStyle(color: Colors.grey),
+                ),
+
+                const SizedBox(height: 25),
+
+                Expanded(
+                  child: GridView.count(
+                    crossAxisCount: 2,
+                    crossAxisSpacing: 12,
+                    mainAxisSpacing: 12,
+                    children: [
+                      WeatherCard(
+                          title: "Humidity", value: "$humidity%"),
+                      WeatherCard(
+                          title: "Wind", value: "$wind m/s"),
+                      WeatherCard(
+                          title: "Pressure", value: "$pressure hPa"),
+                      WeatherCard(
+                          title: "Visibility", value: "$visibility km"),
+                    ],
+                  ),
+                ),
               ],
             ),
-
-
-          ),),);
-    }
-  }
-}
-
-class ReuseableCard extends StatelessWidget {
-  const ReuseableCard({
-    super.key,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      margin: EdgeInsets.all(16),
-      decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(16),
-          color: Color(0XFFBAD1F1).withOpacity(0.5)
+          ),
+        ),
       ),
     );
   }
 }
 
+class WeatherCard extends StatelessWidget {
+  final String title;
+  final String value;
 
-// var decodeData = jsonDecode(data,); // add the jsonDecode to the variable easy for changing the dataType
-// var longitude = jsonDecode(data)['coord']['lon'];
-// var description = jsonDecode(data)["weather"][0]["description"];
+  const WeatherCard({
+    super.key,
+    required this.title,
+    required this.value,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(18),
+        gradient: const LinearGradient(
+          colors: [Color(0xFF1C2A3A), Color(0xFF0F172A)],
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Text(title, style: const TextStyle(color: Colors.grey)),
+          const SizedBox(height: 10),
+          Text(value,
+              style: const TextStyle(
+                  fontSize: 22, fontWeight: FontWeight.bold)),
+        ],
+      ),
+    );
+  }
+}

@@ -1,8 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../components/current_weatherCard.dart';
-import '../utilities/constants.dart';
-
 class ManageCity extends StatefulWidget {
   const ManageCity({super.key});
 
@@ -11,59 +8,81 @@ class ManageCity extends StatefulWidget {
 }
 
 class _ManageCityState extends State<ManageCity> {
+  final TextEditingController controller = TextEditingController();
+
+  List<String> cities = ["Herat", "Kabul", "Mazar"];
+
+  void addCity() {
+    if (controller.text.isNotEmpty) {
+      setState(() {
+        cities.add(controller.text);
+        controller.clear();
+      });
+    }
+  }
+
+  void removeCity(int index) {
+    setState(() {
+      cities.removeAt(index);
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: KLightColor,
-      appBar: AppBar(toolbarHeight: 80,
-        backgroundColor: KLightColor,
-        centerTitle: false,
-        title: Padding(
-          padding: const EdgeInsets.only(left: 9.0, top: 16),
-          child: Text("Manage Cities", style: KTitleTextStyle,),
-        ),
-      ),
-      body: Column(crossAxisAlignment: CrossAxisAlignment.start,
+      appBar: AppBar(title: const Text("Manage Cities")),
+      body: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
           children: [
-          Padding(
-          padding: const EdgeInsets.all(14),
-      child: Expanded(
-        child: TextField(
-          decoration: KTextFeildDecoration,
-          onSubmitted: (String typeName) {
-            print(typeName);
-          },
+
+            TextField(
+              controller: controller,
+              decoration: InputDecoration(
+                hintText: "Add city...",
+                filled: true,
+                fillColor: const Color(0xFF1C2A3A),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide.none,
+                ),
+                suffixIcon: IconButton(
+                  icon: const Icon(Icons.add),
+                  onPressed: addCity,
+                ),
+              ),
+            ),
+
+            const SizedBox(height: 20),
+
+            Expanded(
+              child: ListView.builder(
+                itemCount: cities.length,
+                itemBuilder: (context, index) {
+                  return Container(
+                    margin: const EdgeInsets.only(bottom: 12),
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF1C2A3A),
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(cities[index]),
+                        IconButton(
+                          icon: const Icon(Icons.delete, color: Colors.red),
+                          onPressed: () => removeCity(index),
+                        )
+                      ],
+                    ),
+                  );
+                },
+              ),
+            )
+          ],
         ),
       ),
-    ),
-    SizedBox(height: 8,),
-    Padding(
-    padding: const EdgeInsets.only(left: 18.0),
-    child: Text("Added Location", style: KTextFeildTextStyle),
-    ),
-            SizedBox(height: 8,),
-            // current location weather card detail
-            CurrentWeatherCard(cityName: "Herat",
-                 temp:26,
-               description:"cloudy",
-               maxTemp: 29,
-               minTemp:18),
-    SizedBox(height: 8,),
-    // invisible the rest cards till the user set any location on the home page
-            CurrentWeatherCard(cityName: "Herat",
-                temp:26,
-                description:"cloudy",
-                maxTemp: 29,
-                minTemp:18),
-    SizedBox(height: 8,),
-            CurrentWeatherCard(cityName: "Herat",
-                temp:26,
-                description:"cloudy",
-                maxTemp: 29,
-                minTemp:18),
-    ],
-    ),
     );
   }
 }

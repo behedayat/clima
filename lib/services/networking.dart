@@ -2,23 +2,17 @@ import 'package:http/http.dart' as http;
 import 'dart:convert';
 
 class NetworkHelper {
-  String? url;
-  NetworkHelper (String, {this.url});
+  final String url;
+
+  NetworkHelper({required this.url});
 
   Future getData() async {
-    http.Response response = await http.get(
-      Uri.parse(
-        url!,
-      ),
-    );
-    // print(response.body);
+    http.Response response = await http.get(Uri.parse(url));
+
     if (response.statusCode == 200) {
-      String data = response.body;
-      return jsonDecode(data);
+      return jsonDecode(response.body);
     } else {
-      print(
-        response.statusCode,
-      ); // need to check before response.body in order not to crash the app
+      throw Exception("Failed to load data");
     }
   }
 }
